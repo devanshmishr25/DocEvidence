@@ -1,0 +1,42 @@
+{
+  "name": "documind-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Enterprise-style AI Document Intelligence SaaS Platform",
+  "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "setup": "node scripts/run-setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:infra": "docker compose -f docker-compose.yml -f docker-compose.dev-infra.yml up -d postgres redis minio minio-init",
+    "dev:api": "pnpm --filter @documind/api dev",
+    "dev:worker": "pnpm --filter @documind/api dev:worker",
+    "dev:web": "pnpm --filter @documind/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "test:e2e": "playwright test",
+    "db:generate": "pnpm --filter @documind/api db:generate",
+    "db:ready": "node scripts/db-ready.mjs",
+    "db:migrate": "node scripts/with-env.mjs pnpm --filter @documind/api db:migrate",
+    "db:seed": "node scripts/with-env.mjs pnpm --filter @documind/api db:seed",
+    "doctor": "node scripts/doctor.mjs",
+    "down": "docker compose down"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "typescript": "^5.8.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "esbuild",
+      "msgpackr-extract",
+      "prisma"
+    ]
+  }
+}

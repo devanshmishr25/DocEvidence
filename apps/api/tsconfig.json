@@ -1,0 +1,9 @@
+{
+  "extends": "@documind/config/tsconfig.node.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": false
+  },
+  "include": ["src"]
+}

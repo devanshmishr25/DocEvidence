@@ -1,0 +1,384 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrganizationRole {
+  OWNER
+  ADMIN
+  MEMBER
+  REVIEWER
+}
+
+enum DocumentType {
+  INVOICE
+  UNKNOWN
+}
+
+enum DocumentStatus {
+  UPLOADED
+  PROCESSING
+  REVIEW_REQUIRED
+  COMPLETED
+  APPROVED
+  REJECTED
+  FAILED
+}
+
+enum JobStatus {
+  UPLOADED
+  QUEUED
+  PROCESSING
+  OCR_COMPLETED
+  EXTRACTION_COMPLETED
+  VALIDATION_PENDING
+  REVIEW_REQUIRED
+  COMPLETED
+  FAILED
+}
+
+enum ExtractedValueType {
+  STRING
+  NUMBER
+  DATE
+  CURRENCY
+  JSON
+  NULL
+}
+
+enum ReviewDecision {
+  APPROVED
+  REJECTED
+  CHANGES_REQUESTED
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+model Organization {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String   @unique
+  settings  Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships      Membership[]
+  documents        Document[]
+  processingJobs   ProcessingJob[]
+  extractions      Extraction[]
+  reviews          Review[]
+  auditLogs        AuditLog[]
+  apiKeys          ApiKey[]
+  apiUsageLogs     ApiUsageLog[]
+  webhookEndpoints WebhookEndpoint[]
+  webhookDeliveries WebhookDelivery[]
+  documentChunks   DocumentChunk[]
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships         Membership[]
+  refreshSessions     RefreshSession[]
+  passwordResetTokens PasswordResetToken[]
+  uploadedDocuments   Document[]
+  reviews             Review[]
+  auditLogs           AuditLog[]
+  createdApiKeys      ApiKey[]
+}
+
+model Membership {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @db.Uuid
+  userId         String           @db.Uuid
+  role           OrganizationRole @default(MEMBER)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model RefreshSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+  ipAddress String?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Document {
+  id               String         @id @default(uuid()) @db.Uuid
+  organizationId   String         @db.Uuid
+  uploadedById     String         @db.Uuid
+  title            String
+  documentType     DocumentType   @default(INVOICE)
+  status           DocumentStatus @default(UPLOADED)
+  currentVersionId String?        @db.Uuid
+  deletedAt        DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  uploadedBy     User              @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  versions       DocumentVersion[]
+  processingJobs ProcessingJob[]
+  extractions    Extraction[]
+  documentChunks DocumentChunk[]
+
+  @@index([organizationId, status, createdAt(sort: Desc)])
+  @@index([organizationId, documentType])
+}
+
+model DocumentVersion {
+  id               String   @id @default(uuid()) @db.Uuid
+  organizationId   String   @db.Uuid
+  documentId       String   @db.Uuid
+  versionNumber    Int
+  originalFilename String
+  mimeType         String
+  fileSizeBytes    Int
+  sha256Checksum   String
+  storageKey       String
+  pageCount        Int      @default(1)
+  createdAt        DateTime @default(now())
+
+  document       Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  processingJobs ProcessingJob[]
+
+  @@unique([documentId, versionNumber])
+  @@index([organizationId, sha256Checksum])
+}
+
+model ProcessingJob {
+  id                String    @id @default(uuid()) @db.Uuid
+  organizationId    String    @db.Uuid
+  documentId        String    @db.Uuid
+  documentVersionId String    @db.Uuid
+  queueJobId        String?   @unique
+  status            JobStatus @default(QUEUED)
+  currentStage      String    @default("Queued for processing")
+  attemptCount      Int       @default(0)
+  errorCode         String?
+  errorMessage      String?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  durationMs        Int?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  organization    Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  document        Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  documentVersion DocumentVersion @relation(fields: [documentVersionId], references: [id], onDelete: Cascade)
+  extraction      Extraction?
+
+  @@index([organizationId, status, createdAt(sort: Desc)])
+  @@index([documentId])
+}
+
+model Extraction {
+  id                   String   @id @default(uuid()) @db.Uuid
+  organizationId       String   @db.Uuid
+  documentId           String   @db.Uuid
+  processingJobId      String?  @unique @db.Uuid
+  versionNumber        Int
+  provider             String
+  modelName            String
+  extractionMethod     String
+  ocrUsed              Boolean  @default(false)
+  ocrText              String?
+  rawNormalizedPayload Json
+  validationSummary    Json
+  isCurrent            Boolean  @default(true)
+  editedByHuman        Boolean  @default(false)
+  editReason           String?
+  createdAt            DateTime @default(now())
+
+  organization  Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  document      Document         @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  processingJob ProcessingJob?   @relation(fields: [processingJobId], references: [id], onDelete: SetNull)
+  fields        ExtractedField[]
+  reviews       Review[]
+
+  @@unique([documentId, versionNumber])
+  @@index([organizationId, isCurrent])
+}
+
+model ExtractedField {
+  id              String             @id @default(uuid()) @db.Uuid
+  extractionId    String             @db.Uuid
+  fieldPath       String
+  fieldValue      String?
+  valueType       ExtractedValueType @default(STRING)
+  isUncertain     Boolean            @default(false)
+  confidenceScore Float?
+  confidenceNote  String             @default("unknown")
+  sourcePage      Int?
+  supportingText  String?
+  boundingBox     Json?
+
+  extraction Extraction @relation(fields: [extractionId], references: [id], onDelete: Cascade)
+
+  @@index([extractionId, fieldPath])
+}
+
+model Review {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String         @db.Uuid
+  extractionId   String         @db.Uuid
+  reviewerId     String         @db.Uuid
+  decision       ReviewDecision
+  comment        String?
+  fieldChanges   Json?
+  createdAt      DateTime       @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  extraction   Extraction   @relation(fields: [extractionId], references: [id], onDelete: Cascade)
+  reviewer     User         @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([extractionId])
+}
+
+model AuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String?  @db.Uuid
+  actorUserId    String?  @db.Uuid
+  action         String
+  resourceType   String
+  resourceId     String?
+  metadata       Json     @default("{}")
+  ipAddress      String?
+  createdAt      DateTime @default(now())
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor        User?         @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt(sort: Desc)])
+}
+
+model ApiKey {
+  id          String    @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  createdById String    @db.Uuid
+  name        String
+  keyPrefix   String
+  keyHash     String    @unique
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User          @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  usageLogs    ApiUsageLog[]
+
+  @@index([organizationId, revokedAt])
+}
+
+model ApiUsageLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  apiKeyId       String   @db.Uuid
+  method         String
+  path           String
+  statusCode     Int
+  durationMs     Int
+  ipAddress      String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  apiKey       ApiKey       @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt(sort: Desc)])
+}
+
+model WebhookEndpoint {
+  id              String   @id @default(uuid()) @db.Uuid
+  organizationId  String   @db.Uuid
+  url             String
+  description     String?
+  secretEncrypted String
+  events          String[]
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deliveries   WebhookDelivery[]
+
+  @@index([organizationId, isActive])
+}
+
+model WebhookDelivery {
+  id                String                @id @default(uuid()) @db.Uuid
+  organizationId    String                @db.Uuid
+  webhookEndpointId String                @db.Uuid
+  eventType         String
+  payload           Json
+  httpStatus        Int?
+  responseBody      String?
+  attemptCount      Int                   @default(0)
+  status            WebhookDeliveryStatus @default(PENDING)
+  nextRetryAt       DateTime?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  organization    Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  webhookEndpoint WebhookEndpoint @relation(fields: [webhookEndpointId], references: [id], onDelete: Cascade)
+
+  @@index([webhookEndpointId, status, createdAt(sort: Desc)])
+}
+
+model DocumentChunk {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  documentId     String   @db.Uuid
+  pageNumber     Int      @default(1)
+  chunkIndex     Int
+  content        String
+  embeddingJson  Json?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  document     Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, documentId])
+}
