@@ -55,27 +55,29 @@ async function startServer(): Promise<void> {
 
   attachSocketServer(io);
 
-  // Subscribe to worker Redis pub/sub events
-  const subRedis = createRedisConnection();
-  try {
-    await subRedis.connect();
-    await subRedis.subscribe(REDIS_EVENT_CHANNEL);
-    subRedis.on('message', (_channel, raw) => {
-      try {
-        const parsed = JSON.parse(raw) as {
-          organizationId: string;
-          event: string;
-          payload: Record<string, unknown>;
-        };
-        io.to(`org:${parsed.organizationId}`).emit(parsed.event, parsed.payload);
-      } catch {
-        // ignore malformed message
-      }
-    });
-  } catch (err) {
-    logger.warn('Redis Socket.IO pub/sub bridge inactive', {
-      error: err instanceof Error ? err.message : String(err),
-    });
+  // Subscribe to worker Redis pub/sub events only when workers run in a separate process
+  const subRedis = env.RUN_EMBEDDED_WORKER ? null : createRedisConnection();
+  if (subRedis) {
+    try {
+      await subRedis.connect();
+      await subRedis.subscribe(REDIS_EVENT_CHANNEL);
+      subRedis.on('message', (_channel, raw) => {
+        try {
+          const parsed = JSON.parse(raw) as {
+            organizationId: string;
+            event: string;
+            payload: Record<string, unknown>;
+          };
+          io.to(`org:${parsed.organizationId}`).emit(parsed.event, parsed.payload);
+        } catch {
+          // ignore malformed message
+        }
+      });
+    } catch (err) {
+      logger.warn('Redis Socket.IO pub/sub bridge inactive', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
   }
 
   let embeddedWorkers: WorkerHandle | null = null;
@@ -95,7 +97,9 @@ async function startServer(): Promise<void> {
         await embeddedWorkers.close();
       }
       await closeQueues();
-      await subRedis.quit().catch(() => subRedis.disconnect());
+      if (subRedis) {
+        await subRedis.quit().catch(() => subRedis.disconnect());
+      }
       await closeRedisClient();
       await prisma.$disconnect();
       process.exit(0);

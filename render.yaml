@@ -31,10 +31,7 @@ services:
       - key: AI_SERVICE_TIMEOUT_MS
         value: "120000"
       - key: AI_SERVICE_URL
-        fromService:
-          type: web
-          name: docevidence-ai
-          property: host
+        sync: false
       - key: FRONTEND_URL
         sync: false
       - key: CORS_ORIGINS
