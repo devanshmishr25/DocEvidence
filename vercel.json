@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "pnpm install --prod=false --frozen-lockfile",
-  "buildCommand": "pnpm --filter @documind/web build",
+  "buildCommand": "pnpm --filter @documind/contracts build && pnpm --filter @documind/validation build && pnpm --filter @documind/web build",
   "outputDirectory": "apps/web/dist",
   "rewrites": [
     {
