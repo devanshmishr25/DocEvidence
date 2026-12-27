@@ -1,13 +1,13 @@
 <p align="left">
-  <img src="apps/web/public/images/brand-logo.png" alt="DocEvidence" width="190" />
+  <img src="apps/web/public/images/brand-icon.png" alt="DocEvidence" width="48" />
 </p>
 
 # DocEvidence
 
 [![CI](https://github.com/devanshmishr25/DocEvidence/actions/workflows/ci.yml/badge.svg)](https://github.com/devanshmishr25/DocEvidence/actions/workflows/ci.yml)
-[![Live App](https://img.shields.io/badge/Live%20App-docevidence.vercel.app-2563EB?style=flat-square&logo=vercel&logoColor=white)](https://docevidence.vercel.app)
-[![API Health](https://img.shields.io/badge/API-Render-46E3B7?style=flat-square&logo=render&logoColor=0F172A)](https://docevidence-api.onrender.com/api/v1/health)
-[![AI Service](https://img.shields.io/badge/AI%20Service-FastAPI%20%2B%20Gemini-009688?style=flat-square&logo=fastapi&logoColor=white)](https://docevidence-ai.onrender.com/health)
+[![Live App](docs/badges/live-app.svg)](https://docevidence.vercel.app)
+[![API Health](docs/badges/api-render.svg)](https://docevidence-api.onrender.com/api/v1/health)
+[![AI Service](docs/badges/ai-fastapi.svg)](https://docevidence-ai.onrender.com/health)
 
 Multi-tenant invoice intake, OCR/LLM extraction, deterministic rule verification, and human review platform.
 
@@ -32,45 +32,45 @@ Built as a TypeScript `pnpm` monorepo (`apps/web`, `apps/api`, `packages/*`) pai
 
 **Frontend (`apps/web`)**
 
-![React](https://img.shields.io/badge/React%2019-20232A?style=flat-square&logo=react&logoColor=61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
-![TanStack Query](https://img.shields.io/badge/TanStack%20Query-FF4154?style=flat-square&logo=reactquery&logoColor=white)
-![React Hook Form](https://img.shields.io/badge/React%20Hook%20Form-EC5990?style=flat-square&logo=reacthookform&logoColor=white)
-![Zod](https://img.shields.io/badge/Zod-3E67B1?style=flat-square&logo=zod&logoColor=white)
-![Socket.IO Client](https://img.shields.io/badge/Socket.IO-010101?style=flat-square&logo=socketdotio&logoColor=white)
+![React](docs/badges/react.svg)
+![TypeScript](docs/badges/typescript.svg)
+![Vite](docs/badges/vite.svg)
+![Tailwind CSS](docs/badges/tailwindcss.svg)
+![TanStack Query](docs/badges/reactquery.svg)
+![React Hook Form](docs/badges/reacthookform.svg)
+![Zod](docs/badges/zod.svg)
+![Socket.IO Client](docs/badges/socketio.svg)
 
 **Backend, Queues & Data (`apps/api`)**
 
-![Node.js](https://img.shields.io/badge/Node.js%2022-339933?style=flat-square&logo=nodedotjs&logoColor=white)
-![Express](https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white)
-![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=flat-square&logo=prisma&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL%20%2B%20pgvector-4169E1?style=flat-square&logo=postgresql&logoColor=white)
-![Redis](https://img.shields.io/badge/Redis%20%2B%20BullMQ-DC382D?style=flat-square&logo=redis&logoColor=white)
-![MinIO](https://img.shields.io/badge/MinIO%20%2F%20S3-C72E49?style=flat-square&logo=minio&logoColor=white)
-![Supabase Storage](https://img.shields.io/badge/Supabase%20Storage-3ECF8E?style=flat-square&logo=supabase&logoColor=white)
+![Node.js](docs/badges/nodejs.svg)
+![Express](docs/badges/express.svg)
+![Prisma](docs/badges/prisma.svg)
+![PostgreSQL](docs/badges/postgresql.svg)
+![Redis](docs/badges/redis.svg)
+![MinIO](docs/badges/minio.svg)
+![Supabase Storage](docs/badges/supabase.svg)
 
 **AI & OCR Microservice (`services/ai-service`)**
 
-![Python](https://img.shields.io/badge/Python%203.12-3776AB?style=flat-square&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
-![Pydantic](https://img.shields.io/badge/Pydantic%20v2-E92063?style=flat-square&logo=pydantic&logoColor=white)
-![Google Gemini](https://img.shields.io/badge/Google%20Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
-![PyMuPDF & Tesseract](https://img.shields.io/badge/PyMuPDF%20%2B%20Tesseract%20OCR-1E293B?style=flat-square)
+![Python](docs/badges/python.svg)
+![FastAPI](docs/badges/fastapi.svg)
+![Pydantic](docs/badges/pydantic.svg)
+![Google Gemini](docs/badges/gemini.svg)
+![PyMuPDF & Tesseract OCR](docs/badges/ocr.svg)
 
 **Tooling, Testing & Deployment**
 
-![pnpm](https://img.shields.io/badge/pnpm%20Workspaces-F69220?style=flat-square&logo=pnpm&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white)
-![Pytest](https://img.shields.io/badge/Pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
-![Ruff](https://img.shields.io/badge/Ruff-D7FF64?style=flat-square&logo=ruff&logoColor=0F172A)
-![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
-![Nginx](https://img.shields.io/badge/Nginx-009639?style=flat-square&logo=nginx&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
-![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
-![Render](https://img.shields.io/badge/Render-46E3B7?style=flat-square&logo=render&logoColor=0F172A)
+![pnpm](docs/badges/pnpm.svg)
+![Vitest](docs/badges/vitest.svg)
+![Pytest](docs/badges/pytest.svg)
+![Ruff](docs/badges/ruff.svg)
+![Playwright](docs/badges/playwright.svg)
+![Docker](docs/badges/docker.svg)
+![Nginx](docs/badges/nginx.svg)
+![GitHub Actions](docs/badges/githubactions.svg)
+![Vercel](docs/badges/vercel.svg)
+![Render](docs/badges/render.svg)
 
 ---
 
