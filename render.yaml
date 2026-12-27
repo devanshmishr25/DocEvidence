@@ -21,7 +21,7 @@ services:
     runtime: node
     plan: free
     healthCheckPath: /api/v1/health
-    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @documind/contracts build && pnpm --filter @documind/validation build && pnpm --filter @documind/api db:generate && pnpm --filter @documind/api build
+    buildCommand: pnpm install --prod=false --frozen-lockfile && pnpm --filter @documind/contracts build && pnpm --filter @documind/validation build && pnpm --filter @documind/api db:generate && pnpm --filter @documind/api build
     startCommand: pnpm --filter @documind/api start:cloud
     envVars:
       - key: NODE_ENV
