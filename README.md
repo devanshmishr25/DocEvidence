@@ -1,8 +1,23 @@
 # DocEvidence — Multi-Tenant AI Document Intelligence SaaS
 
+[![CI](https://github.com/devanshmishr25/DocEvidence/actions/workflows/ci.yml/badge.svg)](https://github.com/devanshmishr25/DocEvidence/actions/workflows/ci.yml)
+
 Enterprise-style, self-hostable and cloud-ready **AI Document & Invoice Intelligence Platform** built as a TypeScript pnpm monorepo (`apps/web`, `apps/api`, `packages/*`) paired with a Python FastAPI AI/OCR microservice (`services/ai-service`).
 
 > Automated vendor bill intake, OCR + Google Gemini structured extraction, deterministic math/tax/GSTIN validation, side-by-side human review, `pgvector` semantic Q&A, HMAC webhooks, and `X-API-Key` developer access.
+
+---
+
+## Live Deployment
+
+| Service | Live URL | Hosted On |
+| :--- | :--- | :--- |
+| **Web App (Frontend)** | **https://docevidence.vercel.app** | Vercel |
+| **Backend API + Worker Health** | https://docevidence-api.onrender.com/api/v1/health | Render (Node + Embedded BullMQ Worker) |
+| **AI & OCR Microservice** | https://docevidence-ai.onrender.com/health | Render (Docker + FastAPI + Tesseract + Gemini) |
+| **OpenAPI Spec** | https://docevidence-api.onrender.com/api/v1/openapi.json | Express API |
+
+> **Free-tier cold-start note:** Backend services on Render Free Tier and Neon PostgreSQL suspend after inactivity, so the very first request after an idle period can take ~30–50 seconds to wake up. Subsequent requests run immediately.
 
 ---
 
