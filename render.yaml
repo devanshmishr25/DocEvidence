@@ -1,0 +1,65 @@
+services:
+  - type: web
+    name: docevidence-ai
+    runtime: docker
+    dockerfilePath: ./services/ai-service/Dockerfile
+    dockerContext: ./services/ai-service
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: INTERNAL_SERVICE_TOKEN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-001
+
+  - type: web
+    name: docevidence-api
+    runtime: node
+    plan: free
+    healthCheckPath: /api/v1/health
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @documind/contracts build && pnpm --filter @documind/validation build && pnpm --filter @documind/api db:generate && pnpm --filter @documind/api build
+    startCommand: pnpm --filter @documind/api start:cloud
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: RUN_EMBEDDED_WORKER
+        value: "true"
+      - key: AI_SERVICE_TIMEOUT_MS
+        value: "120000"
+      - key: AI_SERVICE_URL
+        fromService:
+          type: web
+          name: docevidence-ai
+          property: host
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        value: ""
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        value: us-east-1
+      - key: S3_FORCE_PATH_STYLE
+        value: "true"
+      - key: MINIO_ACCESS_KEY
+        sync: false
+      - key: MINIO_SECRET_KEY
+        sync: false
+      - key: MINIO_BUCKET
+        value: docevidence-private
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: WEBHOOK_ENCRYPTION_KEY
+        generateValue: true
+      - key: INTERNAL_SERVICE_TOKEN
+        sync: false

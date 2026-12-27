@@ -9,6 +9,8 @@ import {
   verifyPassword,
 } from '../src/common/crypto';
 import { sanitizeDisplayFilename, validateFileMagicAndMime } from '../src/common/file-magic';
+import { getAllowedCorsOrigins, normalizeServiceUrl } from '../src/config/env';
+import { getBullMqConnectionOptions } from '../src/config/redis';
 
 describe('Crypto & Security Utilities', () => {
   it('hashes and verifies passwords safely with bcrypt', async () => {
@@ -62,5 +64,40 @@ describe('File Magic Byte & Filename Validation', () => {
 
   it('sanitizes unsafe path characters in filenames', () => {
     expect(sanitizeDisplayFilename('../../etc/passwd;rm -rf.pdf')).toBe('passwd_rm_-rf.pdf');
+  });
+});
+
+describe('Cloud Hosting Config Helpers', () => {
+  it('normalizes Render internal hostnames vs localhost URLs', () => {
+    expect(normalizeServiceUrl('docevidence-ai.onrender.com')).toBe(
+      'https://docevidence-ai.onrender.com',
+    );
+    expect(normalizeServiceUrl('localhost:8000')).toBe('http://localhost:8000');
+    expect(normalizeServiceUrl('https://ai.example.com/')).toBe('https://ai.example.com');
+  });
+
+  it('deduplicates CORS origins cleanly', () => {
+    expect(
+      getAllowedCorsOrigins(
+        'https://docevidence.vercel.app/',
+        'https://preview.vercel.app, https://docevidence.vercel.app',
+      ),
+    ).toEqual(['https://docevidence.vercel.app', 'https://preview.vercel.app']);
+  });
+
+  it('enables TLS and credentials for rediss:// BullMQ connections', () => {
+    const tlsOpts = getBullMqConnectionOptions('rediss://default:secret%231@upstash.io:6379');
+    expect(tlsOpts).toMatchObject({
+      host: 'upstash.io',
+      port: 6379,
+      username: 'default',
+      password: 'secret#1',
+      tls: {},
+      enableReadyCheck: false,
+      maxRetriesPerRequest: null,
+    });
+
+    const localOpts = getBullMqConnectionOptions('redis://localhost:6379');
+    expect(localOpts.tls).toBeUndefined();
   });
 });

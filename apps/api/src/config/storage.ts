@@ -23,11 +23,12 @@ export class MinioStorageProvider implements StorageProvider {
 
   constructor() {
     const protocol = env.MINIO_USE_SSL ? 'https' : 'http';
+    const customEndpoint = env.S3_ENDPOINT?.trim().replace(/\/+$/, '');
     this.bucket = env.MINIO_BUCKET;
     this.client = new S3Client({
-      region: 'us-east-1',
-      endpoint: `${protocol}://${env.MINIO_ENDPOINT}:${env.MINIO_PORT}`,
-      forcePathStyle: true,
+      region: env.S3_REGION,
+      endpoint: customEndpoint || `${protocol}://${env.MINIO_ENDPOINT}:${env.MINIO_PORT}`,
+      forcePathStyle: env.S3_FORCE_PATH_STYLE,
       credentials: {
         accessKeyId: env.MINIO_ACCESS_KEY,
         secretAccessKey: env.MINIO_SECRET_KEY,
@@ -41,8 +42,17 @@ export class MinioStorageProvider implements StorageProvider {
       await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }));
       this.bucketEnsured = true;
     } catch {
-      await this.client.send(new CreateBucketCommand({ Bucket: this.bucket }));
-      this.bucketEnsured = true;
+      try {
+        await this.client.send(new CreateBucketCommand({ Bucket: this.bucket }));
+        this.bucketEnsured = true;
+      } catch (err) {
+        const errName = err instanceof Error ? err.name : '';
+        if (errName === 'BucketAlreadyOwnedByYou' || errName === 'BucketAlreadyExists') {
+          this.bucketEnsured = true;
+          return;
+        }
+        throw err;
+      }
     }
   }
 

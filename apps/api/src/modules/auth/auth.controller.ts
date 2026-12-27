@@ -4,18 +4,27 @@ import { AuthService } from './auth.service';
 
 const REFRESH_COOKIE_NAME = 'documind_refresh_token';
 
+function getRefreshCookieOptions() {
+  const isHttpsFrontend = env.FRONTEND_URL.startsWith('https://');
+  const secure = env.COOKIE_SECURE ?? (env.NODE_ENV === 'production' && isHttpsFrontend);
+  const sameSite = env.COOKIE_SAME_SITE ?? (secure ? 'none' : 'lax');
+  return {
+    httpOnly: true,
+    secure,
+    sameSite,
+    path: '/api/v1/auth',
+  } as const;
+}
+
 function setRefreshCookie(res: Response, token: string, expiresAt: Date): void {
   res.cookie(REFRESH_COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    ...getRefreshCookieOptions(),
     expires: expiresAt,
-    path: '/api/v1/auth',
   });
 }
 
 function clearRefreshCookie(res: Response): void {
-  res.clearCookie(REFRESH_COOKIE_NAME, { path: '/api/v1/auth' });
+  res.clearCookie(REFRESH_COOKIE_NAME, getRefreshCookieOptions());
 }
 
 export class AuthController {

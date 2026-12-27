@@ -2,7 +2,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
-import { env } from './config/env';
+import { env, getAllowedCorsOrigins } from './config/env';
 import { buildOpenApiDocument } from './config/openapi';
 import { getRedisClient } from './config/redis';
 import { getStorageProvider } from './config/storage';
@@ -32,9 +32,10 @@ export function createApp(): Express {
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     }),
   );
+  const allowedOrigins = getAllowedCorsOrigins(env.FRONTEND_URL, env.CORS_ORIGINS);
   app.use(
     cors({
-      origin: env.FRONTEND_URL,
+      origin: allowedOrigins.length <= 1 ? (allowedOrigins[0] ?? env.FRONTEND_URL) : allowedOrigins,
       credentials: true,
     }),
   );

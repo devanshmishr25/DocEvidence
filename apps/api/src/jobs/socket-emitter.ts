@@ -17,9 +17,10 @@ export async function emitOrgEvent(
 ): Promise<void> {
   if (ioServer) {
     ioServer.to(`org:${organizationId}`).emit(event, payload);
+    return;
   }
 
-  // Also publish over Redis so separate worker processes reach the HTTP Socket.IO server
+  // Publish over Redis when running in a standalone worker process so HTTP Socket.IO server receives updates
   try {
     const redis = getRedisClient();
     if (redis.status === 'ready') {

@@ -1,21 +1,23 @@
 import http from 'node:http';
 import { Server as SocketIOServer } from 'socket.io';
 import { createApp } from './app';
-import { env } from './config/env';
+import { env, getAllowedCorsOrigins } from './config/env';
 import { logger } from './config/logger';
 import { closeRedisClient, createRedisConnection } from './config/redis';
 import { prisma } from './database/prisma';
 import { closeQueues } from './jobs/queue';
 import { attachSocketServer, REDIS_EVENT_CHANNEL } from './jobs/socket-emitter';
 import { verifyAccessJwt } from './middleware/auth';
+import { startWorkers, type WorkerHandle } from './worker';
 
 async function startServer(): Promise<void> {
   const app = createApp();
   const server = http.createServer(app);
+  const allowedOrigins = getAllowedCorsOrigins(env.FRONTEND_URL, env.CORS_ORIGINS);
 
   const io = new SocketIOServer(server, {
     cors: {
-      origin: env.FRONTEND_URL,
+      origin: allowedOrigins.length <= 1 ? (allowedOrigins[0] ?? env.FRONTEND_URL) : allowedOrigins,
       credentials: true,
     },
   });
@@ -76,6 +78,12 @@ async function startServer(): Promise<void> {
     });
   }
 
+  let embeddedWorkers: WorkerHandle | null = null;
+  if (env.RUN_EMBEDDED_WORKER) {
+    embeddedWorkers = await startWorkers();
+    logger.info('Embedded BullMQ worker enabled inside API server process');
+  }
+
   server.listen(env.API_PORT, () => {
     logger.info(`DocuMind API listening on port ${env.API_PORT}`);
   });
@@ -83,6 +91,9 @@ async function startServer(): Promise<void> {
   const shutdown = async (signal: string) => {
     logger.info(`Received ${signal}, shutting down gracefully`);
     server.close(async () => {
+      if (embeddedWorkers) {
+        await embeddedWorkers.close();
+      }
       await closeQueues();
       await subRedis.quit().catch(() => subRedis.disconnect());
       await closeRedisClient();

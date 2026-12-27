@@ -1,7 +1,6 @@
 import { Worker } from 'bullmq';
-import { env } from './config/env';
 import { logger } from './config/logger';
-import { closeRedisClient } from './config/redis';
+import { closeRedisClient, getBullMqConnectionOptions } from './config/redis';
 import { prisma } from './database/prisma';
 import {
   DOCUMENT_QUEUE_NAME,
@@ -12,19 +11,13 @@ import {
 import { ProcessingService } from './modules/processing/processing.service';
 import { executeWebhookDelivery } from './modules/webhooks/webhooks.dispatcher';
 
-function getRedisConnection() {
-  const url = new URL(env.REDIS_URL);
-  return {
-    host: url.hostname,
-    port: Number(url.port || 6379),
-    password: url.password || undefined,
-    maxRetriesPerRequest: null,
-  };
+export interface WorkerHandle {
+  close: () => Promise<void>;
 }
 
-async function startWorkers(): Promise<void> {
+export async function startWorkers(): Promise<WorkerHandle> {
   const processingService = new ProcessingService();
-  const connection = getRedisConnection();
+  const connection = getBullMqConnectionOptions();
 
   const docWorker = new Worker<DocumentJobPayload>(
     DOCUMENT_QUEUE_NAME,
@@ -73,16 +66,24 @@ async function startWorkers(): Promise<void> {
 
   logger.info('DocuMind BullMQ workers started');
 
-  const shutdown = async (signal: string) => {
-    logger.info(`Worker received ${signal}, closing`);
-    await Promise.all([docWorker.close(), webhookWorker.close()]);
-    await closeRedisClient();
-    await prisma.$disconnect();
-    process.exit(0);
+  return {
+    close: async () => {
+      await Promise.all([docWorker.close(), webhookWorker.close()]);
+    },
   };
-
-  process.on('SIGTERM', () => void shutdown('SIGTERM'));
-  process.on('SIGINT', () => void shutdown('SIGINT'));
 }
 
-void startWorkers();
+if (require.main === module) {
+  void startWorkers().then((handle) => {
+    const shutdown = async (signal: string) => {
+      logger.info(`Worker received ${signal}, closing`);
+      await handle.close();
+      await closeRedisClient();
+      await prisma.$disconnect();
+      process.exit(0);
+    };
+
+    process.on('SIGTERM', () => void shutdown('SIGTERM'));
+    process.on('SIGINT', () => void shutdown('SIGINT'));
+  });
+}

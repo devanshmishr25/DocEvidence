@@ -1,6 +1,6 @@
 import { Queue } from 'bullmq';
-import { env } from '../config/env';
 import { logger } from '../config/logger';
+import { getBullMqConnectionOptions } from '../config/redis';
 
 export const DOCUMENT_QUEUE_NAME = 'document-processing';
 export const WEBHOOK_QUEUE_NAME = 'webhook-delivery';
@@ -17,23 +17,13 @@ export interface WebhookJobPayload {
   organizationId: string;
 }
 
-function getRedisConnectionOptions() {
-  const url = new URL(env.REDIS_URL);
-  return {
-    host: url.hostname,
-    port: Number(url.port || 6379),
-    password: url.password || undefined,
-    maxRetriesPerRequest: null,
-  };
-}
-
 let docQueue: Queue<DocumentJobPayload> | null = null;
 let webhookQueue: Queue<WebhookJobPayload> | null = null;
 
 export function getDocumentProcessingQueue(): Queue<DocumentJobPayload> {
   if (!docQueue) {
     docQueue = new Queue<DocumentJobPayload>(DOCUMENT_QUEUE_NAME, {
-      connection: getRedisConnectionOptions(),
+      connection: getBullMqConnectionOptions(),
       defaultJobOptions: {
         attempts: 3,
         backoff: {
@@ -51,7 +41,7 @@ export function getDocumentProcessingQueue(): Queue<DocumentJobPayload> {
 export function getWebhookDeliveryQueue(): Queue<WebhookJobPayload> {
   if (!webhookQueue) {
     webhookQueue = new Queue<WebhookJobPayload>(WEBHOOK_QUEUE_NAME, {
-      connection: getRedisConnectionOptions(),
+      connection: getBullMqConnectionOptions(),
       defaultJobOptions: {
         attempts: 4,
         backoff: {
