@@ -86,7 +86,7 @@ async function startServer(): Promise<void> {
     logger.info('Embedded BullMQ worker enabled inside API server process');
   }
 
-  server.listen(env.API_PORT, () => {
+  server.listen(env.API_PORT, '0.0.0.0', () => {
     logger.info(`DocuMind API listening on port ${env.API_PORT}`);
   });
 

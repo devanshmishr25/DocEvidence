@@ -97,7 +97,10 @@ export class MinioStorageProvider implements StorageProvider {
 
   async healthCheck(): Promise<boolean> {
     try {
-      await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }));
+      await this.client.send(
+        new HeadBucketCommand({ Bucket: this.bucket }),
+        { abortSignal: AbortSignal.timeout(2500) },
+      );
       return true;
     } catch {
       return false;
